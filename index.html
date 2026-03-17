@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>スーパー カートゲーム</title>
+
+<style>
+body{
+    margin:0;
+    background:#87CEEB;
+    text-align:center;
+    font-family:sans-serif;
+}
+
+canvas{
+    background:#333;
+    border:4px solid black;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏎️ スーパー カートゲーム</h1>
+<canvas id="game" width="600" height="400"></canvas>
+
+<script>
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let gameState="title";
+
+let car={x:280,y:300,w:40,h:60};
+
+let score=0;
+let stage=1;
+let speed=3;
+
+let items=[];
+let keys={};
+
+document.addEventListener("keydown",e=>{
+keys[e.key]=true;
+
+if(gameState==="title" && e.key==="Enter"){
+startGame();
+}
+
+if(gameState==="gameover" && e.key==="Enter"){
+startGame();
+}
+});
+
+document.addEventListener("keyup",e=>{
+keys[e.key]=false;
+});
+
+function startGame(){
+gameState="play";
+score=0;
+stage=1;
+speed=3;
+items=[];
+car.x=280;
+}
+
+function spawn(){
+
+let r=Math.random();
+
+let obj={
+x:Math.random()*560,
+y:-20,
+type:"coin"
+};
+
+if(r<0.6) obj.type="coin";
+else obj.type="cone";
+
+items.push(obj);
+}
+
+function hit(a,b){
+return(
+a.x < b.x+20 &&
+a.x+a.w > b.x &&
+a.y < b.y+20 &&
+a.y+a.h > b.y
+);
+}
+
+function update(){
+
+if(gameState!=="play") return;
+
+if(keys["ArrowLeft"]) car.x-=5;
+if(keys["ArrowRight"]) car.x+=5;
+
+if(car.x<0)car.x=0;
+if(car.x>560)car.x=560;
+
+for(let i=items.length-1;i>=0;i--){
+
+items[i].y+=speed;
+
+if(hit(car,items[i])){
+
+if(items[i].type==="coin"){
+score++;
+}
+
+if(items[i].type==="cone"){
+score-=3;
+speed=Math.max(2,speed-0.5);
+}
+
+items.splice(i,1);
+continue;
+
+}
+
+if(items[i].y>400){
+items.splice(i,1);
+}
+
+}
+
+if(Math.random()<0.04+stage*0.01){
+spawn();
+}
+
+let newStage=Math.floor(score/10)+1;
+
+if(newStage>stage){
+stage=newStage;
+speed+=0.7;
+}
+
+if(score<0){
+gameState="gameover";
+}
+
+}
+
+let roadOffset=0;
+
+function drawRoad(){
+
+roadOffset+=speed;
+
+ctx.strokeStyle="white";
+ctx.setLineDash([20,20]);
+
+for(let y=-40;y<400;y+=40){
+
+ctx.beginPath();
+ctx.moveTo(300,y+(roadOffset%40));
+ctx.lineTo(300,y+20+(roadOffset%40));
+ctx.stroke();
+
+}
+
+ctx.setLineDash([]);
+}
+
+function draw(){
+
+ctx.clearRect(0,0,600,400);
+
+if(gameState==="title"){
+
+ctx.fillStyle="white";
+ctx.font="40px sans-serif";
+ctx.fillText("カートゲーム",180,180);
+
+ctx.font="20px sans-serif";
+ctx.fillText("Enterでスタート",210,230);
+
+return;
+}
+
+if(gameState==="gameover"){
+
+ctx.fillStyle="white";
+ctx.font="40px sans-serif";
+ctx.fillText("GAME OVER",180,180);
+
+ctx.font="20px sans-serif";
+ctx.fillText("Enterでリスタート",190,230);
+
+return;
+}
+
+drawRoad();
+
+ctx.fillStyle="red";
+ctx.fillRect(car.x,car.y,car.w,car.h);
+
+for(let obj of items){
+
+if(obj.type==="coin"){
+ctx.fillStyle="gold";
+ctx.beginPath();
+ctx.arc(obj.x+10,obj.y+10,10,0,Math.PI*2);
+ctx.fill();
+}
+
+if(obj.type==="cone"){
+ctx.fillStyle="orange";
+ctx.fillRect(obj.x,obj.y,20,20);
+}
+
+}
+
+ctx.fillStyle="white";
+ctx.font="20px sans-serif";
+ctx.fillText("Score: "+score,10,30);
+ctx.fillText("Stage: "+stage,480,30);
+
+}
+
+function loop(){
+update();
+draw();
+requestAnimationFrame(loop);
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
